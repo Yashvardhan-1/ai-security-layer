@@ -1,0 +1,32 @@
+version: "1"
+tools:
+  - name: "readFile"
+    rbac:
+      allowed_roles: ["admin", "developer", "viewer"]
+    sensitivity: 2
+    rate_limit:
+      max_per_minute: 60
+  
+  - name: "writeFile"
+    rbac:
+      allowed_roles: ["admin", "developer"]
+    sensitivity: 5
+    rate_limit:
+      max_per_minute: 30
+  
+  - name: "deleteUser"
+    rbac:
+      allowed_roles: ["admin"]
+    abac:
+      conditions:
+        - attribute: "user.department"
+          operator: "eq"
+          value: "platform"
+    sensitivity: 9
+    rate_limit:
+      max_per_minute: 5
+
+# Default policy for unknown tools
+default:
+  action: "deny"
+  reason: "Tool not explicitly allowed"
