@@ -51,15 +51,31 @@ make run
 # Health check
 curl http://localhost:8080/v1/health
 
-# Execute a tool (requires authentication)
+# Execute a tool with API key authentication
 curl -X POST http://localhost:8080/v1/tool/execute \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer dev-key-123" \
+  -H "Authorization: dev-key-123" \
   -d '{
     "id": "test-001",
     "user_id": "developer",
     "tool_name": "readFile",
     "input": {"path": "/etc/hosts"}
+  }'
+
+# Generate JWT token for testing
+make jwt  # Creates token for developer user
+make jwt-admin  # Creates token for admin user
+
+# Execute a tool with JWT authentication
+JWT_TOKEN=$(make jwt | tail -1)
+curl -X POST http://localhost:8080/v1/tool/execute \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $JWT_TOKEN" \
+  -d '{
+    "id": "test-002",
+    "user_id": "developer",
+    "tool_name": "writeFile",
+    "input": {"path": "/tmp/test.txt", "content": "Hello World"}
   }'
 ```
 
@@ -105,11 +121,42 @@ All tool calls are denied by default unless explicitly allowed by policy.
 - Rate anomaly (15%)
 - Parameter flags (15%)
 
+## Authentication
+
+The security layer supports two authentication methods:
+
+### API Keys
+Configure in `configs/server.yaml`:
+```yaml
+security:
+  api_keys:
+    - key: "dev-key-123"
+      user_id: "developer"
+      roles: ["developer"]
+      attributes:
+        department: "engineering"
+```
+
+### JWT Tokens
+Generate test tokens:
+```bash
+# Developer token
+make jwt
+
+# Admin token  
+make jwt-admin
+
+# Custom token
+go run ./cmd/jwt-gen -user=myuser -roles=admin,developer -attrs=dept=security
+```
+
 ## TODO
 
-This is the initial scaffolding. Remaining implementation:
+Implementation status:
 
-- [ ] Auth middleware (JWT + API key validation)
+- [x] Project scaffolding
+- [x] Auth middleware (JWT + API key validation)
+- [x] Basic RBAC enforcement
 - [ ] Policy engine (YAML-based RBAC/ABAC)
 - [ ] Input validation (schema + injection detection)
 - [ ] Risk scoring model

@@ -3,6 +3,7 @@
 # Build the binary
 build:
 	go build -o bin/ai-security-layer ./cmd/server
+	go build -o bin/jwt-gen ./cmd/jwt-gen
 
 # Run the server
 run:
@@ -35,6 +36,13 @@ fmt:
 # Run linter (requires golangci-lint)
 lint:
 	golangci-lint run
+
+# Generate JWT token for testing
+jwt:
+	go run ./cmd/jwt-gen -user=developer -roles=developer -attrs=department=engineering
+
+jwt-admin:
+	go run ./cmd/jwt-gen -user=admin -roles=admin -attrs=department=platform
 
 # Build for multiple platforms
 build-all:
